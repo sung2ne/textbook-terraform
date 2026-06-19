@@ -1,22 +1,15 @@
-terraform {
-  required_providers {
-    aws = {
-      source  = "hashicorp/aws"
-      version = "~> 6.0"
-    }
-  }
+
+module "vpc" {
+  source = "./modules/vpc"
+
+  env                 = var.env
+  vpc_cidr            = "10.0.0.0/16"
+  public_subnet_cidrs = ["10.0.1.0/24", "10.0.2.0/24"]
+  availability_zones  = ["ap-northeast-2a", "ap-northeast-2c"]
 }
 
-provider "aws" {
-  region  = "ap-northeast-2"
-  profile = "terraform-admin"
-}
-
-resource "aws_instance" "hello" {
-  ami           = "ami-0c9c942bd7bf113a2"
-  instance_type = "t3.micro"
-
-  tags = {
-    Name = "hello-terraform"
-  }
+# 모듈 출력값 참조
+resource "aws_instance" "web" {
+  subnet_id = module.vpc.public_subnet_ids[0]
+  # ...
 }
