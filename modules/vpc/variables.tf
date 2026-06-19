@@ -1,23 +1,31 @@
 
 variable "env" {
   type        = string
-  description = "배포 환경 (dev, stg, prod)"
+  description = "배포 환경"
+
+  validation {
+    condition     = contains(["dev", "stg", "prod"], var.env)
+    error_message = "env는 dev, stg, prod 중 하나여야 합니다."
+  }
 }
 
 variable "vpc_cidr" {
   type        = string
   description = "VPC CIDR 블록"
-  default     = "10.0.0.0/16"
+
+  validation {
+    condition     = can(cidrhost(var.vpc_cidr, 0))
+    error_message = "유효한 CIDR 블록을 입력하세요. 예: 10.0.0.0/16"
+  }
 }
 
-variable "public_subnet_cidrs" {
-  type        = list(string)
-  description = "퍼블릭 서브넷 CIDR 목록"
-  default     = ["10.0.1.0/24", "10.0.2.0/24"]
-}
+variable "instance_count" {
+  type        = number
+  description = "생성할 EC2 인스턴스 수"
+  default     = 1
 
-variable "availability_zones" {
-  type        = list(string)
-  description = "서브넷을 배치할 가용 영역 목록"
-  default     = ["ap-northeast-2a", "ap-northeast-2c"]
+  validation {
+    condition     = var.instance_count >= 1 && var.instance_count <= 10
+    error_message = "instance_count는 1 이상 10 이하여야 합니다."
+  }
 }
