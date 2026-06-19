@@ -1,12 +1,9 @@
 
-locals {
-  env = terraform.workspace
+data "vault_kv_secret_v2" "rds" {
+  mount = "secret"
+  name  = "prod/rds"
 }
 
-resource "aws_instance" "web" {
-  instance_type = local.env == "prod" ? "m5.large" : "t3.micro"
-
-  tags = {
-    Environment = local.env
-  }
+resource "aws_db_instance" "main" {
+  password = data.vault_kv_secret_v2.rds.data["password"]
 }
