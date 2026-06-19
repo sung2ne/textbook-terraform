@@ -1,0 +1,58 @@
+
+name: Drift Detection
+
+on:
+  schedule:
+    - cron: '0 0 * * 1-5'  # 평일 오전 9시 KST (UTC 00:00)
+  workflow_dispatch:         # 수동 실행 가능
+
+jobs:
+  detect-drift:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        environment: [dev, stg, prod]
+
+    steps:
+      - name: 코드 체크아웃
+        uses: actions/checkout@v4
+
+      - name: Terraform 설치
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~1.14"
+
+      - name: AWS 인증 설정
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets[format('AWS_ROLE_{0}', upper(matrix.environment))] }}
+          aws-region: ap-northeast-2
+
+      - name: Terraform 초기화
+        working-directory: environments/${{ matrix.environment }}
+        run: terraform init
+
+      - name: 드리프트 감지 실행
+        id: plan
+        working-directory: environments/${{ matrix.environment }}
+        run: |
+          terraform plan -detailed-exitcode -out=plan.tfplan 2>&1 | tee plan_output.txt
+          echo "exit_code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+        continue-on-error: true
+
+      - name: 드리프트 감지 시 Slack 알림
+        if: steps.plan.outputs.exit_code == '2'
+        uses: slackapi/slack-github-action@v1.26.0
+        with:
+          payload: |
+            {
+              "text": "드리프트 감지: ${{ matrix.environment }} 환경\n자세한 내용은 Actions에서 확인하세요.\n${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+
+      - name: 드리프트 있을 때 워크플로우 실패 처리
+        if: steps.plan.outputs.exit_code == '2'
+        run: |
+          echo "드리프트가 감지되었습니다. 팀에서 검토 후 조치하세요."
+          exit 1
