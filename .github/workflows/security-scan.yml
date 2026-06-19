@@ -1,0 +1,31 @@
+
+name: Security Scan
+
+on:
+  pull_request:
+    paths:
+      - '**.tf'
+
+jobs:
+  checkov:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write    # SARIF 업로드에 필요
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Checkov
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: .
+          framework: terraform
+          output_format: sarif
+          output_file_path: reports/results.sarif
+          soft_fail: true    # 처음엔 fail하지 않고 결과만 확인
+
+      - name: Upload SARIF file
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: reports/results.sarif
