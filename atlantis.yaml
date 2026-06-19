@@ -1,0 +1,30 @@
+
+version: 3
+
+automerge: true       # apply 성공 시 PR 자동 merge
+autoplan:
+  enabled: true       # PR 열릴 때 자동으로 plan 실행
+
+projects:
+  - name: vpc
+    dir: environments/production/vpc
+    workspace: default
+    terraform_version: v1.14
+    autoplan:
+      when_modified:
+        - "*.tf"
+        - "../../../modules/vpc/**/*.tf"
+
+  - name: eks
+    dir: environments/production/eks
+    workspace: default
+    terraform_version: v1.14
+    autoplan:
+      when_modified:
+        - "*.tf"
+        - "../../../modules/eks/**/*.tf"
+
+  - name: staging-vpc
+    dir: environments/staging/vpc
+    workspace: default
+    terraform_version: v1.14
