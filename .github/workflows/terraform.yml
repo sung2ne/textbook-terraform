@@ -1,0 +1,24 @@
+
+name: Terraform CI
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: SSH 키 설정
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.TERRAFORM_MODULES_SSH_KEY }}
+
+      - name: Terraform 초기화
+        run: terraform init
+
+      - name: Terraform 계획
+        run: terraform plan
