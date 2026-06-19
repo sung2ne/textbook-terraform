@@ -1,0 +1,48 @@
+
+name: Policy Check
+
+on:
+  pull_request:
+    paths:
+      - '**.tf'
+
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.14"
+
+      - name: Install Conftest
+        run: |
+          wget https://github.com/open-policy-agent/conftest/releases/download/v0.55.0/conftest_0.55.0_Linux_x86_64.tar.gz
+          tar xzf conftest_0.55.0_Linux_x86_64.tar.gz
+          sudo mv conftest /usr/local/bin/
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ap-northeast-2
+
+      - name: Terraform Init
+        run: terraform init
+
+      - name: Terraform Plan to JSON
+        run: |
+          terraform plan -out=plan.tfplan
+          terraform show -json plan.tfplan > plan.json
+
+      - name: Conftest Policy Check
+        run: |
+          conftest test plan.json --policy policy/ \
+            --output=github-actions \
+            --no-fail    # 실패해도 계속 진행 (warn만)
