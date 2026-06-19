@@ -1,0 +1,10 @@
+
+import "tfplan/v2" as tfplan
+
+# 모든 EC2 인스턴스에 Environment 태그 필수
+main = rule {
+  all tfplan.resource_changes as _, rc {
+    rc.type is "aws_instance" and rc.mode is "managed" implies
+      rc.change.after.tags["Environment"] is not null
+  }
+}
